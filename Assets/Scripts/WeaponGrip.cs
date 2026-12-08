@@ -21,8 +21,8 @@ public class WeaponGrip : MonoBehaviour
     [Header("Automatické srovnání")]
     [Tooltip("Zbraň se po uchopení sama natočí hlavní dopředu a rukojetí dolů. Zbraň musí mít nejdelší rozměr = délka hlavně.")]
     public bool autoAlign = true;
-    [Tooltip("Zaškrtni, pokud zbraň míří hlavní k sobě místo od sebe")]
-    public bool flipForward = false;
+    [Tooltip("Otočí zbraň o 180° (hlaveň na druhou stranu). Vypni, pokud míří špatně.")]
+    public bool reverseDirection = true;
     [Tooltip("Zaškrtni, pokud je zbraň vzhůru nohama")]
     public bool flipUp = false;
     [Tooltip("Zbraň se drží za střed. Vypni, pokud chceš držet za počátek modelu (Grip Position).")]
@@ -199,7 +199,7 @@ public class WeaponGrip : MonoBehaviour
         if (longest == shortest) return;
         int middle = 3 - longest - shortest;
 
-        Vector3 fwd = Vector3.zero; fwd[longest] = flipForward ? -1f : 1f;
+        Vector3 fwd = Vector3.zero; fwd[longest] = reverseDirection ? -1f : 1f;
         Vector3 up = Vector3.zero; up[middle] = flipUp ? -1f : 1f;
         rot = Quaternion.LookRotation(fwd, up);
         muzzle = center + fwd * (size[longest] * 0.5f);

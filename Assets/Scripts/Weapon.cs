@@ -1,9 +1,9 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
-// Zbraň: po uchopení vystřelí spoušť (trigger) paprsek ven z hlavně.
+// Zbraň: spoušť / tlačítko A (X) vystřelí paprsek z hlavně, stisk joysticku zbraň zahodí.
 [RequireComponent(typeof(XRGrabInteractable))]
 public class Weapon : MonoBehaviour
 {
@@ -18,42 +18,46 @@ public class Weapon : MonoBehaviour
 
     XRGrabInteractable grab;
     float nextShotTime;
-    InputAction rightTrigger;
-    InputAction leftTrigger;
+    bool prevFire, prevDrop;
 
-    void Awake()
-    {
-        grab = GetComponent<XRGrabInteractable>();
-
-        // Spoušť čteme přímo z ovladače (v Activate Input interactoru nemusí být nic přiřazeno)
-        rightTrigger = new InputAction("RightTrigger", InputActionType.Button);
-        rightTrigger.AddBinding("<XRController>{RightHand}/{TriggerButton}");
-        rightTrigger.AddBinding("<XRController>{RightHand}/triggerPressed");
-        leftTrigger = new InputAction("LeftTrigger", InputActionType.Button);
-        leftTrigger.AddBinding("<XRController>{LeftHand}/{TriggerButton}");
-        leftTrigger.AddBinding("<XRController>{LeftHand}/triggerPressed");
-    }
-
-    void OnEnable() { rightTrigger.Enable(); leftTrigger.Enable(); }
-    void OnDisable() { rightTrigger.Disable(); leftTrigger.Disable(); }
+    void Awake() => grab = GetComponent<XRGrabInteractable>();
 
     void Update()
     {
-        if (!grab.isSelected) return;
+        if (!grab.isSelected) { prevFire = prevDrop = false; return; }
 
         var interactor = grab.firstInteractorSelecting;
-        bool pressed = interactor != null && interactor.handedness == InteractorHandedness.Left
-            ? leftTrigger.WasPressedThisFrame()
-            : rightTrigger.WasPressedThisFrame();
-        if (!pressed) return;
+        XRNode node = interactor != null && interactor.handedness == InteractorHandedness.Left
+            ? XRNode.LeftHand : XRNode.RightHand;
+        InputDevice device = InputDevices.GetDeviceAtXRNode(node);
+        if (!device.isValid) return;
 
-        if (Time.time < nextShotTime) return;
+        // Střelba: spoušť (trigger) NEBO tlačítko A/X
+        bool fire = Pressed(device, CommonUsages.triggerButton) || Pressed(device, CommonUsages.primaryButton);
+        // Zahození: stisk joysticku
+        bool drop = Pressed(device, CommonUsages.primary2DAxisClick);
+
+        bool firePressedNow = fire && !prevFire;
+        bool dropPressedNow = drop && !prevDrop;
+        prevFire = fire;
+        prevDrop = drop;
+
+        if (dropPressedNow)
+        {
+            grab.interactionManager.SelectExit(interactor, grab);
+            return;
+        }
+
+        if (!firePressedNow || Time.time < nextShotTime) return;
         nextShotTime = Time.time + fireCooldown;
         Shoot();
 
         if (interactor is XRBaseInputInteractor input)
             input.SendHapticImpulse(0.6f, 0.1f);
     }
+
+    static bool Pressed(InputDevice device, InputFeatureUsage<bool> usage)
+        => device.TryGetFeatureValue(usage, out bool value) && value;
 
     public void Shoot()
     {
