@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
@@ -17,18 +18,40 @@ public class Weapon : MonoBehaviour
 
     XRGrabInteractable grab;
     float nextShotTime;
+    InputAction rightTrigger;
+    InputAction leftTrigger;
 
-    void Awake() => grab = GetComponent<XRGrabInteractable>();
-    void OnEnable() => grab.activated.AddListener(OnActivated);
-    void OnDisable() => grab.activated.RemoveListener(OnActivated);
-
-    void OnActivated(UnityEngine.XR.Interaction.Toolkit.ActivateEventArgs args)
+    void Awake()
     {
+        grab = GetComponent<XRGrabInteractable>();
+
+        // Spoušť čteme přímo z ovladače (v Activate Input interactoru nemusí být nic přiřazeno)
+        rightTrigger = new InputAction("RightTrigger", InputActionType.Button);
+        rightTrigger.AddBinding("<XRController>{RightHand}/{TriggerButton}");
+        rightTrigger.AddBinding("<XRController>{RightHand}/triggerPressed");
+        leftTrigger = new InputAction("LeftTrigger", InputActionType.Button);
+        leftTrigger.AddBinding("<XRController>{LeftHand}/{TriggerButton}");
+        leftTrigger.AddBinding("<XRController>{LeftHand}/triggerPressed");
+    }
+
+    void OnEnable() { rightTrigger.Enable(); leftTrigger.Enable(); }
+    void OnDisable() { rightTrigger.Disable(); leftTrigger.Disable(); }
+
+    void Update()
+    {
+        if (!grab.isSelected) return;
+
+        var interactor = grab.firstInteractorSelecting;
+        bool pressed = interactor != null && interactor.handedness == InteractorHandedness.Left
+            ? leftTrigger.WasPressedThisFrame()
+            : rightTrigger.WasPressedThisFrame();
+        if (!pressed) return;
+
         if (Time.time < nextShotTime) return;
         nextShotTime = Time.time + fireCooldown;
         Shoot();
 
-        if (args.interactorObject is XRBaseInputInteractor input)
+        if (interactor is XRBaseInputInteractor input)
             input.SendHapticImpulse(0.6f, 0.1f);
     }
 

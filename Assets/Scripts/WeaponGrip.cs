@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 // Úchop zbraně jako ve VR střílečkách: po chycení se zbraň pevně "přilepí" do ruky
 // ve správné poloze a natočení, nehoupe se za rukou a nedá se hodit.
@@ -23,6 +24,8 @@ public class WeaponGrip : MonoBehaviour
     [Header("Chování")]
     [Tooltip("Zbraň se po puštění nehází (zůstane padat dolů)")]
     public bool disableThrow = true;
+    [Tooltip("Zbraň zůstane v ruce i po puštění gripu. Pustí se až dalším stisknutím gripu.")]
+    public bool stayInHand = true;
 
     XRGrabInteractable grab;
     Rigidbody rb;
@@ -53,6 +56,54 @@ public class WeaponGrip : MonoBehaviour
         grab.smoothRotation = false;
         grab.throwOnDetach = !disableThrow;
         grab.selectMode = InteractableSelectMode.Single; // jen jedna ruka
+    }
+
+    XRBaseInputInteractor.InputTriggerType originalTrigger;
+    bool triggerChanged;
+
+    void OnEnable()
+    {
+        grab.hoverEntered.AddListener(OnHoverEntered);
+        grab.hoverExited.AddListener(OnHoverExited);
+        grab.selectExited.AddListener(OnSelectExited);
+    }
+
+    void OnDisable()
+    {
+        grab.hoverEntered.RemoveListener(OnHoverEntered);
+        grab.hoverExited.RemoveListener(OnHoverExited);
+        grab.selectExited.RemoveListener(OnSelectExited);
+    }
+
+    // Když ruka přijde ke zbrani, grip přepneme na "toggle" (stisk = vzít, další stisk = pustit)
+    void OnHoverEntered(UnityEngine.XR.Interaction.Toolkit.HoverEnterEventArgs args)
+    {
+        if (!stayInHand || grab.isSelected || triggerChanged) return;
+        if (args.interactorObject is XRBaseInputInteractor input)
+        {
+            originalTrigger = input.selectActionTrigger;
+            input.selectActionTrigger = XRBaseInputInteractor.InputTriggerType.Toggle;
+            triggerChanged = true;
+        }
+    }
+
+    void OnHoverExited(UnityEngine.XR.Interaction.Toolkit.HoverExitEventArgs args)
+    {
+        if (grab.isSelected) return;
+        Restore(args.interactorObject);
+    }
+
+    void OnSelectExited(UnityEngine.XR.Interaction.Toolkit.SelectExitEventArgs args)
+    {
+        Restore(args.interactorObject);
+    }
+
+    void Restore(UnityEngine.XR.Interaction.Toolkit.Interactors.IXRInteractor interactor)
+    {
+        if (!triggerChanged) return;
+        if (interactor is XRBaseInputInteractor input)
+            input.selectActionTrigger = originalTrigger;
+        triggerChanged = false;
     }
 
     void ScaleToLength()
