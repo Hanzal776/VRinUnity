@@ -1012,6 +1012,58 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 212720570}
   m_CullTransparentMesh: 1
+--- !u!1 &252940303
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 252940305}
+  - component: {fileID: 252940304}
+  m_Layer: 0
+  m_Name: StulSModelem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &252940304
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 252940303}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c58d5f2235b500849858e1a43c33ea1f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelTable
+  buildTable: 1
+  tableSize: {x: 1.2, y: 0.8}
+  tableHeight: 0.8
+  captureRadius: 0.5
+  rotationSpeed: 30
+  baseSize: 0.4
+  minScale: 0.25
+  maxScale: 3
+--- !u!4 &252940305
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 252940303}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.96802825, z: 0, w: -0.2508413}
+  m_LocalPosition: {x: -1.3399999, y: -0.07291762, z: 2.6027408}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -1857,6 +1909,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   shotSound: {fileID: 0}
+  hitSound: {fileID: 0}
+  volume: 0.8
+  hapticAmplitude: 0.7
+  hapticDuration: 0.12
 --- !u!114 &894852505
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2051,7 +2107,7 @@ MonoBehaviour:
   gripPosition: {x: 0, y: 0, z: 0}
   gripRotation: {x: 0, y: 0, z: 0}
   autoAlign: 1
-  flipForward: 0
+  reverseDirection: 1
   flipUp: 0
   holdAtCenter: 1
   offsetFromController: {x: 0, y: 0, z: 0.15}
@@ -2289,7 +2345,7 @@ Transform:
   m_GameObject: {fileID: 954737578}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.26, y: 0.276, z: -0.76}
+  m_LocalPosition: {x: -1.3399999, y: 0.8270824, z: 2.6027408}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4021,3 +4077,4 @@ SceneRoots:
   - {fileID: 894852500}
   - {fileID: 1730716921}
   - {fileID: 1940353795}
+  - {fileID: 252940305}
