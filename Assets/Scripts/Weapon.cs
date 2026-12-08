@@ -14,13 +14,46 @@ public class Weapon : MonoBehaviour
     public float range = 50f;
     public float fireCooldown = 0.2f;
     public LayerMask hitMask = ~0;
+
+    [Header("Zvuk (když je prázdné, vygeneruje se jednoduchý zvuk)")]
     public AudioClip shotSound;
+    public AudioClip hitSound;
+    [Range(0f, 1f)] public float volume = 0.8f;
+
+    [Header("Vibrace ovladače")]
+    [Range(0f, 1f)] public float hapticAmplitude = 0.7f;
+    public float hapticDuration = 0.12f;
 
     XRGrabInteractable grab;
     float nextShotTime;
     bool prevFire, prevDrop;
 
-    void Awake() => grab = GetComponent<XRGrabInteractable>();
+    void Awake()
+    {
+        grab = GetComponent<XRGrabInteractable>();
+        if (shotSound == null) shotSound = SynthSound(0.25f, 0f, 1f, 18f);   // šum = výstřel
+        if (hitSound == null) hitSound = SynthSound(0.35f, 1400f, 0.25f, 9f); // zvonivý tón = zásah
+    }
+
+    // Jednoduchý syntetický zvuk: šum + tón s klesající hlasitostí
+    static AudioClip SynthSound(float length, float freq, float noise, float decay)
+    {
+        int rate = 44100;
+        var data = new float[(int)(rate * length)];
+        var rnd = new System.Random(42);
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / rate;
+            float env = Mathf.Exp(-decay * t);
+            float n = (float)(rnd.NextDouble() * 2.0 - 1.0) * noise;
+            float tone = freq > 0f ? Mathf.Sin(2f * Mathf.PI * freq * t) * (1f - noise) : 0f;
+            data[i] = (n + tone) * env;
+        }
+        var clip = AudioClip.Create("synth", data.Length, 1, rate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+
 
     void Update()
     {
@@ -52,8 +85,9 @@ public class Weapon : MonoBehaviour
         nextShotTime = Time.time + fireCooldown;
         Shoot();
 
-        if (interactor is XRBaseInputInteractor input)
-            input.SendHapticImpulse(0.6f, 0.1f);
+        // Vibrace ovladače
+        if (device.TryGetHapticCapabilities(out HapticCapabilities caps) && caps.supportsImpulse)
+            device.SendHapticImpulse(0, hapticAmplitude, hapticDuration);
     }
 
     static bool Pressed(InputDevice device, InputFeatureUsage<bool> usage)
@@ -65,7 +99,7 @@ public class Weapon : MonoBehaviour
         Vector3 dir = origin.TransformDirection(localShootDirection.normalized);
 
         ScoreManager.Instance?.RegisterShot();
-        if (shotSound != null) AudioSource.PlayClipAtPoint(shotSound, origin.position);
+        if (shotSound != null) AudioSource.PlayClipAtPoint(shotSound, origin.position, volume);
 
         RaycastHit[] hits = Physics.RaycastAll(origin.position, dir, range, hitMask, QueryTriggerInteraction.Ignore);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
@@ -78,6 +112,7 @@ public class Weapon : MonoBehaviour
             if (target != null)
             {
                 int points = target.OnHit(hit.point);
+                if (hitSound != null) AudioSource.PlayClipAtPoint(hitSound, hit.point, volume);
                 Debug.Log($"Zásah! +{points} bodů");
             }
             SpawnMark(hit);
