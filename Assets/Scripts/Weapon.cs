@@ -27,10 +27,14 @@ public class Weapon : MonoBehaviour
     XRGrabInteractable grab;
     float nextShotTime;
     bool prevFire, prevDrop;
+    AudioSource audioSource;
 
     void Awake()
     {
         grab = GetComponent<XRGrabInteractable>();
+        audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+        audioSource.spatialBlend = 0f; // 2D zvuk – vždy slyšet, bez útlumu vzdáleností
         if (shotSound == null) shotSound = SynthSound(0.25f, 0f, 1f, 18f);   // šum = výstřel
         if (hitSound == null) hitSound = SynthSound(0.35f, 1400f, 0.25f, 9f); // zvonivý tón = zásah
     }
@@ -99,7 +103,7 @@ public class Weapon : MonoBehaviour
         Vector3 dir = origin.TransformDirection(localShootDirection.normalized);
 
         ScoreManager.Instance?.RegisterShot();
-        if (shotSound != null) AudioSource.PlayClipAtPoint(shotSound, origin.position, volume);
+        if (shotSound != null) audioSource.PlayOneShot(shotSound, volume);
 
         RaycastHit[] hits = Physics.RaycastAll(origin.position, dir, range, hitMask, QueryTriggerInteraction.Ignore);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
@@ -112,7 +116,7 @@ public class Weapon : MonoBehaviour
             if (target != null)
             {
                 int points = target.OnHit(hit.point);
-                if (hitSound != null) AudioSource.PlayClipAtPoint(hitSound, hit.point, volume);
+                if (hitSound != null) audioSource.PlayOneShot(hitSound, volume);
                 Debug.Log($"Zásah! +{points} bodů");
             }
             SpawnMark(hit);

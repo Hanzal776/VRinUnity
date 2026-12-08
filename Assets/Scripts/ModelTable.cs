@@ -156,9 +156,16 @@ public class ModelTable : MonoBehaviour
         var grab = model.GetComponent<XRGrabInteractable>();
         if (grab != null && grab.isSelected) return; // hráč ho drží – nechat ho být
 
-        // Stojí na stole, nepadá a sám se otáčí
+        // Stojí na stole a sám se otáčí. Fyzika zůstává zapnutá (gravitace, ne-kinematic),
+        // aby šel model po zvednutí normálně házet.
         var rb = model.GetComponent<Rigidbody>();
-        if (rb != null) { rb.isKinematic = true; rb.useGravity = false; }
+        if (rb != null)
+        {
+            rb.isKinematic = false;
+            rb.useGravity = true;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
 
         model.transform.Rotate(Vector3.up, rotationSpeed * Time.deltaTime, Space.World);
         PlaceOnTable();
@@ -173,6 +180,13 @@ public class ModelTable : MonoBehaviour
 
         foreach (var adapter in FindObjectsByType<VRModelAdapter>(FindObjectsSortMode.None))
         {
+            // Bere se jen model, který hráč nedrží, je poblíž stolu a nelítá rychle (ne hozený)
+            var g = adapter.GetComponent<XRGrabInteractable>();
+            if (g != null && g.isSelected) continue;
+            var arb = adapter.GetComponent<Rigidbody>();
+            if (arb != null && arb.linearVelocity.magnitude > 0.5f) continue;
+            if (Mathf.Abs(adapter.transform.position.y - SurfacePoint.y) > 0.8f) continue;
+
             if (Horizontal(adapter.transform.position) <= captureRadius)
             {
                 SetModel(adapter.gameObject);
