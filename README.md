@@ -1,12 +1,16 @@
-# VR 3D Model Gallery (Meta Quest 3)
+# VRinUnity (Meta Quest 3)
 
-Půlroční školní projekt zaměřený na vytvoření interaktivní 3D galerie ve virtuální realitě pro **Meta Quest 3**. Projekt je vyvíjen v prostředí **Unity** s využitím **Universal Render Pipeline (URP)** a standardu **OpenXR**.
+Půlroční školní projekt **VRinUnity** – sada interaktivních VR ukázek pro **Meta Quest 3**: 3D galerie modelů a střelnice (zbraň + terč + body). Projekt je vyvíjen v prostředí **Unity** s využitím **Universal Render Pipeline (URP)** a standardu **OpenXR**.
 
 ---
 
 ## O projektu
 
 Cílem projektu je vytvořit plynulé a vizuálně atraktivní prostředí 3D galerie, ve které si uživatel může prohlížet různé 3D modely a exponáty, komunikovat s nimi (chytat do ruky, otáčet) a pohybovat se po virtuálním prostoru.
+
+### Moduly projektu:
+* **3D galerie** – prohlížení, chytání a otáčení modelů, načítání modelů z webu.
+* **Střelnice** – hráč vezme zbraň, střílí do terče a získává body (1–10 podle přesnosti). Podrobnosti v [docs/POPIS_PRACE.md](docs/POPIS_PRACE.md).
 
 ### Klíčové vlastnosti:
 * **Cílová platforma:** Meta Quest 3 (Stand-alone VR).
@@ -33,6 +37,10 @@ Cílem projektu je vytvořit plynulé a vizuálně atraktivní prostředí 3D ga
   * Odladění uchopování modelů (`XR Grab Interactable`).
   * Přidání informačních tabulí s popisem exponátů.
   * Implementace plynulého pohybu (Continuous Move) a teleportace.
+
+* [x] **Střelnice (rozšíření)**
+  * Skripty `Weapon`, `Target`, `ScoreManager` a nastavení scény přes menu *Tools → Střelnice → Nastavit scénu*.
+  * Zbývá otestovat na zařízení a doladit směr střelby.
 
 * [ ] **4. Fáze: Testování & Finální Build**
   * Testování plynulosti na Meta Quest 3 hardware.
