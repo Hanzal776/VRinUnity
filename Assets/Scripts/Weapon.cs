@@ -35,6 +35,8 @@ public class Weapon : MonoBehaviour
         audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f; // 2D zvuk – vždy slyšet, bez útlumu vzdáleností
+        if (shotSound == null) shotSound = Resources.Load<AudioClip>("Sounds/shot");
+        if (hitSound == null) hitSound = Resources.Load<AudioClip>("Sounds/hit");
         if (shotSound == null) shotSound = SynthSound(0.25f, 0f, 1f, 18f);   // šum = výstřel
         if (hitSound == null) hitSound = SynthSound(0.35f, 1400f, 0.25f, 9f); // zvonivý tón = zásah
     }
@@ -115,7 +117,7 @@ public class Weapon : MonoBehaviour
             Target target = hit.collider.GetComponentInParent<Target>();
             if (target != null)
             {
-                int points = target.OnHit(hit.point);
+                int points = target.OnHit(hit);
                 if (hitSound != null) audioSource.PlayOneShot(hitSound, volume);
                 Debug.Log($"Zásah! +{points} bodů");
             }
@@ -128,10 +130,10 @@ public class Weapon : MonoBehaviour
     {
         GameObject mark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         Destroy(mark.GetComponent<Collider>());
-        mark.transform.SetPositionAndRotation(hit.point + hit.normal * 0.005f, Quaternion.identity);
-        mark.transform.localScale = Vector3.one * 0.03f;
-        mark.GetComponent<Renderer>().material.color = Color.black;
-        mark.transform.SetParent(hit.collider.transform, true);
+        // plochá tečka těsně na povrchu (jako díra po kulce)
+        mark.transform.SetPositionAndRotation(hit.point + hit.normal * 0.001f, Quaternion.LookRotation(hit.normal));
+        mark.transform.localScale = new Vector3(0.03f, 0.03f, 0.004f);
+        mark.GetComponent<Renderer>().sharedMaterial = RuntimeMaterials.Create(Color.black);
         Destroy(mark, 10f);
     }
 }

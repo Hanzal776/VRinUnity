@@ -1908,9 +1908,9 @@ MonoBehaviour:
   hitMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  shotSound: {fileID: 0}
-  hitSound: {fileID: 0}
-  volume: 0.8
+  shotSound: {fileID: 8300000, guid: f5e9bb433b3e16946a1ff4720e492c11, type: 3}
+  hitSound: {fileID: 8300000, guid: 942fe8c378bd3e64da0b5f6bc43d7011, type: 3}
+  volume: 0.765
   hapticAmplitude: 0.7
   hapticDuration: 0.12
 --- !u!114 &894852505
@@ -2875,7 +2875,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dca47eb3189657a4b8bf1d5c1bc854d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Target
-  radius: 0
+  discCenter: {x: 0, y: 1.2, z: 0}
+  discRadius: 0.3
   maxPoints: 10
 --- !u!114 &1730716924
 MonoBehaviour:

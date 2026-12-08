@@ -1,33 +1,49 @@
 using UnityEngine;
 
-// Terč: podle vzdálenosti zásahu od středu přidělí 1-10 bodů.
+// Terč: podle vzdálenosti zásahu od středu kruhu přidělí 1-10 bodů.
+// Model 'terc.obj' je stojan s kruhem nahoře: střed kruhu je v (0, 1.2, 0), poloměr 0.3
+// (v souřadnicích modelu). Počítá se jen v rovině kruhu, nezáleží na velikosti/otočení terče.
 public class Target : MonoBehaviour
 {
-    [Tooltip("Poloměr terče v metrech. 0 = zjistí se automaticky z collideru.")]
-    public float radius = 0f;
+    [Tooltip("Střed kruhu terče v souřadnicích modelu (mesh)")]
+    public Vector3 discCenter = new Vector3(0f, 1.2f, 0f);
+    [Tooltip("Poloměr kruhu terče v souřadnicích modelu")]
+    public float discRadius = 0.3f;
     public int maxPoints = 10;
 
-    Collider[] colliders;
-
-    void Awake() => colliders = GetComponentsInChildren<Collider>();
-
-    float Radius()
+    void Awake()
     {
-        if (radius > 0f) return radius;
-        Bounds b = colliders[0].bounds;
-        foreach (var c in colliders) b.Encapsulate(c.bounds);
-        // terč je plochý disk, největší rozměr = průměr
-        return Mathf.Max(b.extents.x, b.extents.y, b.extents.z);
+        // Přesný collider podle tvaru terče (ne obdélník kolem celého stojanu)
+        var meshColliders = GetComponentsInChildren<MeshCollider>();
+        if (meshColliders.Length == 0)
+        {
+            foreach (var mf in GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.sharedMesh != null && mf.sharedMesh.isReadable)
+                    mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+            }
+            meshColliders = GetComponentsInChildren<MeshCollider>();
+        }
+
+        if (meshColliders.Length > 0)
+        {
+            foreach (var box in GetComponentsInChildren<BoxCollider>())
+                box.enabled = false; // starý hrubý collider vypnout
+        }
+        else
+        {
+            Debug.LogWarning("Target: terč nemá MeshCollider, střely se budou zastavovat na obdélníku.");
+        }
     }
 
-    public int OnHit(Vector3 point)
+    public int OnHit(RaycastHit hit)
     {
-        Bounds b = colliders[0].bounds;
-        foreach (var c in colliders) b.Encapsulate(c.bounds);
+        Vector3 local = hit.collider.transform.InverseTransformPoint(hit.point);
+        float dx = local.x - discCenter.x;
+        float dy = local.y - discCenter.y;
+        float ratio = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy) / discRadius);
 
-        float ratio = Mathf.Clamp01(Vector3.Distance(point, b.center) / Radius());
         int points = Mathf.Clamp(maxPoints - Mathf.FloorToInt(ratio * maxPoints), 1, maxPoints);
-
         ScoreManager.Instance?.AddPoints(points);
         return points;
     }

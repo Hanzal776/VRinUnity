@@ -60,7 +60,7 @@ public class ModelTable : MonoBehaviour
         go.transform.localPosition = localPos;
         go.transform.localScale = size;
         var r = go.GetComponent<Renderer>();
-        r.material.color = c;
+        r.sharedMaterial = RuntimeMaterials.Create(c);
     }
 
     // ---------- slider ----------
