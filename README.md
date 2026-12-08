@@ -10,7 +10,7 @@ Cílem projektu je vytvořit plynulé a vizuálně atraktivní prostředí 3D ga
 
 ### Moduly projektu:
 * **3D galerie** – prohlížení, chytání a otáčení modelů, načítání modelů z webu.
-* **Střelnice** – hráč vezme zbraň, střílí do terče a získává body (1–10 podle přesnosti). Podrobnosti v [docs/POPIS_PRACE.md](docs/POPIS_PRACE.md).
+* **Střelnice** – hráč vezme zbraň, střílí do terče a získává body (1–10 podle přesnosti).
 
 ### Klíčové vlastnosti:
 * **Cílová platforma:** Meta Quest 3 (Stand-alone VR).
