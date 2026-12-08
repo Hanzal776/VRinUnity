@@ -17,8 +17,15 @@ public static class ShootingRangeSetup
             return;
         }
 
-        // Zbraň: VRModelAdapter si sám přidá Rigidbody, BoxCollider a XRGrabInteractable
-        if (weapon.GetComponent<VRModelAdapter>() == null) Undo.AddComponent<VRModelAdapter>(weapon);
+        // Zbraň: bez galerijního VRModelAdapter, má vlastní úchop WeaponGrip
+        var adapter = weapon.GetComponent<VRModelAdapter>();
+        if (adapter != null) Undo.DestroyObjectImmediate(adapter);
+        if (weapon.GetComponent<Rigidbody>() == null) Undo.AddComponent<Rigidbody>(weapon);
+        if (weapon.GetComponent<BoxCollider>() == null) Undo.AddComponent<BoxCollider>(weapon);
+        if (weapon.GetComponent<AutoFitCollider>() == null) Undo.AddComponent<AutoFitCollider>(weapon);
+        if (weapon.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>() == null)
+            Undo.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>(weapon);
+        if (weapon.GetComponent<WeaponGrip>() == null) Undo.AddComponent<WeaponGrip>(weapon);
         if (weapon.GetComponent<Weapon>() == null) Undo.AddComponent<Weapon>(weapon);
 
         // Terč: collider + skript
