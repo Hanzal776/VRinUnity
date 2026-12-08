@@ -2050,8 +2050,10 @@ MonoBehaviour:
   gripPoint: {fileID: 0}
   gripPosition: {x: 0, y: 0, z: 0}
   gripRotation: {x: 0, y: 0, z: 0}
+  offsetFromController: {x: 0, y: 0, z: 0.15}
   weaponLength: 1
   disableThrow: 1
+  stayInHand: 1
 --- !u!114 &894852510
 MonoBehaviour:
   m_ObjectHideFlags: 0

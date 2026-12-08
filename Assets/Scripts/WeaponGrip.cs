@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Attachment;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
@@ -16,6 +17,20 @@ public class WeaponGrip : MonoBehaviour
     public Vector3 gripPosition = Vector3.zero;
     [Tooltip("Natočení zbraně v ruce (Euler, lokálně). Laď, aby hlaveň mířila dopředu.")]
     public Vector3 gripRotation = Vector3.zero;
+
+    [Header("Automatické srovnání")]
+    [Tooltip("Zbraň se po uchopení sama natočí hlavní dopředu a rukojetí dolů. Zbraň musí mít nejdelší rozměr = délka hlavně.")]
+    public bool autoAlign = true;
+    [Tooltip("Zaškrtni, pokud zbraň míří hlavní k sobě místo od sebe")]
+    public bool flipForward = false;
+    [Tooltip("Zaškrtni, pokud je zbraň vzhůru nohama")]
+    public bool flipUp = false;
+    [Tooltip("Zbraň se drží za střed. Vypni, pokud chceš držet za počátek modelu (Grip Position).")]
+    public bool holdAtCenter = true;
+
+    [Header("Přenesení před ovladač")]
+    [Tooltip("Po uchopení se zbraň okamžitě přenese a drží před ovladačem o tento posun (v prostoru ovladače: Z = dopředu, Y = nahoru).")]
+    public Vector3 offsetFromController = new Vector3(0f, 0f, 0.15f);
 
     [Header("Velikost")]
     [Tooltip("Délka zbraně v metrech (0 = nechat původní velikost)")]
@@ -43,8 +58,29 @@ public class WeaponGrip : MonoBehaviour
             gripPoint = go.transform;
             gripPoint.SetParent(transform, false);
         }
-        gripPoint.localPosition = gripPosition;
-        gripPoint.localRotation = Quaternion.Euler(gripRotation);
+        Quaternion alignRot = Quaternion.identity;
+        Vector3 center = Vector3.zero;
+        Vector3 muzzleLocal = Vector3.zero;
+        if (autoAlign || holdAtCenter)
+            ComputeAlignment(out alignRot, out center, out muzzleLocal);
+
+        gripPoint.localPosition = (holdAtCenter ? center : Vector3.zero) + gripPosition;
+        gripPoint.localRotation = (autoAlign ? alignRot : Quaternion.identity) * Quaternion.Euler(gripRotation);
+
+        // Hlaveň: střílí se z ní ve směru "dopředu" (ven z ruky)
+        var weapon = GetComponent<Weapon>();
+        if (weapon != null)
+        {
+            if (weapon.muzzle == null)
+            {
+                var m = new GameObject("Muzzle").transform;
+                m.SetParent(transform, false);
+                weapon.muzzle = m;
+            }
+            weapon.muzzle.localPosition = muzzleLocal;
+            weapon.muzzle.localRotation = gripPoint.localRotation;
+            weapon.localShootDirection = Vector3.forward;
+        }
 
         // Pevné držení v ruce
         grab.attachTransform = gripPoint;
@@ -56,6 +92,28 @@ public class WeaponGrip : MonoBehaviour
         grab.smoothRotation = false;
         grab.throwOnDetach = !disableThrow;
         grab.selectMode = InteractableSelectMode.Single; // jen jedna ruka
+        // Vždy se chytá do ruky, ne na dálku paprskem (jinak zbraň zůstane na místě)
+        grab.farAttachMode = InteractableFarAttachMode.Near;
+        grab.attachEaseInTime = 0f; // zbraň se přenese okamžitě, bez plynulého dojezdu
+    }
+
+    Transform movedAttach;
+    Vector3 originalAttachPos;
+
+    void OnSelectEntered(UnityEngine.XR.Interaction.Toolkit.SelectEnterEventArgs args)
+    {
+        RestoreAttach();
+        Transform attach = args.interactorObject.GetAttachTransform(grab);
+        if (attach == null) return;
+        movedAttach = attach;
+        originalAttachPos = attach.localPosition;
+        attach.localPosition = originalAttachPos + offsetFromController;
+    }
+
+    void RestoreAttach()
+    {
+        if (movedAttach != null) movedAttach.localPosition = originalAttachPos;
+        movedAttach = null;
     }
 
     XRBaseInputInteractor.InputTriggerType originalTrigger;
@@ -65,6 +123,7 @@ public class WeaponGrip : MonoBehaviour
     {
         grab.hoverEntered.AddListener(OnHoverEntered);
         grab.hoverExited.AddListener(OnHoverExited);
+        grab.selectEntered.AddListener(OnSelectEntered);
         grab.selectExited.AddListener(OnSelectExited);
     }
 
@@ -72,7 +131,9 @@ public class WeaponGrip : MonoBehaviour
     {
         grab.hoverEntered.RemoveListener(OnHoverEntered);
         grab.hoverExited.RemoveListener(OnHoverExited);
+        grab.selectEntered.RemoveListener(OnSelectEntered);
         grab.selectExited.RemoveListener(OnSelectExited);
+        RestoreAttach();
     }
 
     // Když ruka přijde ke zbrani, grip přepneme na "toggle" (stisk = vzít, další stisk = pustit)
@@ -95,6 +156,7 @@ public class WeaponGrip : MonoBehaviour
 
     void OnSelectExited(UnityEngine.XR.Interaction.Toolkit.SelectExitEventArgs args)
     {
+        RestoreAttach();
         Restore(args.interactorObject);
     }
 
@@ -104,6 +166,43 @@ public class WeaponGrip : MonoBehaviour
         if (interactor is XRBaseInputInteractor input)
             input.selectActionTrigger = originalTrigger;
         triggerChanged = false;
+    }
+
+    // Z rozměrů modelu určí: nejdelší osa = hlaveň (dopředu), prostřední osa = nahoru
+    void ComputeAlignment(out Quaternion rot, out Vector3 center, out Vector3 muzzle)
+    {
+        rot = Quaternion.identity; center = Vector3.zero; muzzle = Vector3.zero;
+        var renderers = GetComponentsInChildren<MeshRenderer>();
+        if (renderers.Length == 0) return;
+
+        Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
+        foreach (var r in renderers)
+        {
+            Bounds b = r.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 c = b.center + Vector3.Scale(b.extents, new Vector3(
+                    (i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                Vector3 l = transform.InverseTransformPoint(c);
+                min = Vector3.Min(min, l); max = Vector3.Max(max, l);
+            }
+        }
+        center = (min + max) * 0.5f;
+        Vector3 size = max - min;
+
+        int longest = 0, shortest = 0;
+        for (int i = 1; i < 3; i++)
+        {
+            if (size[i] > size[longest]) longest = i;
+            if (size[i] < size[shortest]) shortest = i;
+        }
+        if (longest == shortest) return;
+        int middle = 3 - longest - shortest;
+
+        Vector3 fwd = Vector3.zero; fwd[longest] = flipForward ? -1f : 1f;
+        Vector3 up = Vector3.zero; up[middle] = flipUp ? -1f : 1f;
+        rot = Quaternion.LookRotation(fwd, up);
+        muzzle = center + fwd * (size[longest] * 0.5f);
     }
 
     void ScaleToLength()
