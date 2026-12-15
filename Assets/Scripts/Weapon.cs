@@ -35,6 +35,7 @@ public class Weapon : MonoBehaviour
         audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f; // 2D zvuk – vždy slyšet, bez útlumu vzdáleností
+        if (GetComponent<RedDotSight>() == null) gameObject.AddComponent<RedDotSight>(); // červená tečka pro míření
         if (shotSound == null) shotSound = Resources.Load<AudioClip>("Sounds/shot");
         if (hitSound == null) hitSound = Resources.Load<AudioClip>("Sounds/hit");
         if (shotSound == null) shotSound = SynthSound(0.25f, 0f, 1f, 18f);   // šum = výstřel
